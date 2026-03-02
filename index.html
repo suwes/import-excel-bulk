@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pending COD Bulky Compile</title>
+    <style>
+        :root {
+            --bg-app: #000000;
+            --bg-modal: #1c1c1f;
+            --bg-card: #27272a;
+            --bg-input: #27272a;
+            --bg-input-prefix: #3f3f46;
+            --border-color: #3f3f46;
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --color-success: #4ade80;
+            --color-error: #f87171;
+            --color-loading: #c084fc;
+            --color-excel: #10b981;
+            --primary: #c7d2fe;
+            --primary-text: #1e1b4b;
+            --radius: 12px;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            background-color: var(--bg-modal);
+            width: 100%;
+            max-width: 1120px;
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            height: auto;
+            overflow: visible;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+            flex-shrink: 0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        header h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        #fileCount {
+            color: var(--text-muted);
+            font-size: 13px;
+            background: var(--bg-card);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .upload-card {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 24px;
+            transition: border-color 0.2s, background 0.2s;
+            background: var(--bg-card);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .upload-card:hover {
+            border-color: var(--text-muted);
+            background: #2e2e35;
+        }
+
+        .upload-icon {
+            width: 48px;
+            height: 48px;
+            background-color: #4f46e5;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .upload-text {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        
+        .upload-text strong {
+            color: var(--text-main);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 16px;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: var(--primary-text);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        
+        .btn:hover { opacity: 0.9; }
+
+        .btn.secondary {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .btn.secondary:hover {
+            background: var(--bg-card);
+        }
+
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .file-row {
+            background-color: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .file-row.failed {
+            border-color: rgba(248, 113, 113, 0.3);
+            background-color: #25181b;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+            z-index: 2;
+        }
+
+        .file-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+            position: relative;
+            background-color: var(--color-excel);
+        }
+
+        .file-icon::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            border-width: 0 12px 12px 0;
+            border-style: solid;
+            border-color: rgba(255,255,255,0.2) rgba(255,255,255,0.1) rgba(255,255,255,0.1) rgba(255,255,255,0.2);
+            border-radius: 0 8px 0 0;
+        }
+
+        .file-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .file-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: #f4f4f5;
+            text-transform: uppercase;
+        }
+
+        .file-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .file-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            z-index: 2;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: color 0.2s, background 0.2s;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+        }
+
+        .delete-btn:hover {
+            color: var(--color-error);
+            background: rgba(248, 113, 113, 0.1);
+            border-color: var(--color-error);
+        }
+
+        .percentage {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            min-width: 35px;
+            text-align: right;
+        }
+
+        .progress-track {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            background-color: var(--color-loading);
+        }
+        
+        .progress-fill.done { background-color: var(--color-success); }
+        .progress-fill.error { background-color: var(--color-error); }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 14px;
+            margin-top: 14px;
+            align-items: start;
+        }
+
+        .filters-card, .config-card {
+            padding: 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+        }
+        
+        .filters-card strong, .config-card div[style*="font-weight:600"] {
+            color: var(--text-main);
+            font-size: 15px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        input, select {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+        }
+        
+        input:focus, select:focus {
+            border-color: var(--text-muted);
+        }
+
+        /* --- TOGGLE SWITCH STYLES --- */
+        .toggle-container {
+            display: flex;
+            gap: 16px;
+            margin-top: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: var(--bg-input-prefix);
+            border-radius: 999px;
+            transition: background 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: var(--text-main);
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch.active {
+            background: var(--color-success);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(20px);
+        }
+
+        .toggle-label {
+            color: var(--text-muted);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .toggle-wrapper:hover .toggle-label {
+            color: var(--text-main);
+        }
+
+        /* Hidden checkbox */
+        .toggle-checkbox {
+            display: none;
+        }
+        /* --------------------------- */
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 8px;
+        }
+
+        .chip {
+            padding: 6px 12px;
+            border-radius: 6px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .chip:hover {
+            background: #3f3f46;
+            color: var(--text-main);
+        }
+
+        .chip.selected {
+            background: var(--color-excel);
+            color: white;
+            border-color: var(--color-excel);
+        }
+
+        .process-card {
+            margin-top: 24px;
+            padding: 20px;
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            flex-wrap: wrap;
+        }
+
+        .circular {
+            width: 110px;
+            height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .circular svg {
+            transform: rotate(-90deg);
+        }
+
+        .circular circle {
+            fill: none;
+        }
+        
+        .circular circle:first-child {
+            stroke: rgba(255,255,255,0.05);
+        }
+        
+        .circular circle:last-child {
+            stroke: var(--color-loading);
+            stroke-linecap: round;
+        }
+
+        .circular .pct {
+            position: absolute;
+            font-weight: 700;
+            color: var(--text-main);
+            font-size: 18px;
+        }
+
+        .logs {
+            flex: 1;
+            max-height: 160px;
+            overflow: auto;
+            background: #000;
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            font-family: monospace;
+            min-width: 300px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .small-muted {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        footer {
+            margin-top: 24px;
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+            font-size: 12px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 16px;
+        }
+
+        @media (max-width: 980px) {
+            .two-col { grid-template-columns: 1fr; }
+            .file-info { flex-basis: 100%; }
+            .file-actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div style="display:flex;flex-direction:column;">
+            <h3>Pending COD Bulky Compile</h3>
+            <p class="muted">Upload dokumen secara langsung</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <div id="fileCount">0 / 0 files</div>
+        </div>
+    </header>
+
+    <label style="font-weight:600; font-size:14px; margin-bottom:6px; color:var(--text-main);">Upload files (.xlsx .xls .csv .xlsb)</label>
+    <div id="uploadCard" class="upload-card" title="Click to select or drop files here">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text"><strong>Drop files here or click to select</strong><br/>(.xlsx, .xls, .csv, .xlsb). Maks 50 file.</div>
+        <div>
+            <button id="chooseFilesBtn" class="btn secondary">Select files</button>
+        </div>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.xlsb" multiple style="display:none;" />
+    
+    <div class="file-list" id="fileList"></div>
+
+    <div style="margin-top:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <div style="flex:1; min-width:220px;">
+            <label style="font-size:13px;color:var(--text-muted); margin-bottom:4px; display:block;">Choose sheet to import (preview pertama):</label>
+            <select id="sheetSelect" style="width:100%;"></select>
+        </div>
+        <div style="width:120px;">
+            <label style="font-size:13px;color:var(--text-muted); margin-bottom:4px; display:block;">Start row</label>
+            <input id="startRow" value="1" style="width:100%;" />
+        </div>
+        <div style="width:120px;">
+            <label style="font-size:13px;color:var(--text-muted); margin-bottom:4px; display:block;">Start col</label>
+            <input id="startCol" value="1" style="width:100%;" />
+        </div>
+    </div>
+
+    <div class="two-col">
+        <div class="filters-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <div><strong>Filtering</strong></div>
+                <div><button id="btnAddFilter" class="btn secondary" style="padding:4px 12px; font-size:12px;">+ Add</button></div>
+            </div>
+            <div id="filtersContainer" style="max-height:260px; overflow:auto;"></div>
+        </div>
+        <div class="config-card">
+            <div style="font-weight:600;">Configuration</div>
+            <div style="margin-top:12px;">
+                <label style="font-size:13px;color:var(--text-muted);">Drop columns (click chips to toggle selection)</label>
+                <div id="dropChips" class="chips" aria-live="polite"></div>
+            </div>
+            <div style="margin-top:12px;">
+                <label style="font-size:13px;color:var(--text-muted); margin-bottom:4px; display:block;">Target sheet name</label>
+                <input id="targetSheetName" placeholder="Kosong = aktif" style="width:100%;" />
+            </div>
+            
+            <!-- TOGGLE SWITCHES -->
+            <div class="toggle-container">
+                <label class="toggle-wrapper" for="includeHeader">
+                    <input type="checkbox" id="includeHeader" class="toggle-checkbox" checked>
+                    <div class="toggle-switch active" id="toggleIncludeHeader"></div>
+                    <span class="toggle-label">Include header</span>
+                </label>
+                <label class="toggle-wrapper" for="skipHeaderWhenAppending">
+                    <input type="checkbox" id="skipHeaderWhenAppending" class="toggle-checkbox">
+                    <div class="toggle-switch" id="toggleSkipHeader"></div>
+                    <span class="toggle-label">Skip header when appending</span>
+                </label>
+            </div>
+            
+            <div style="margin-top:12px;">
+                <label style="font-size:13px;color:var(--text-muted); margin-bottom:4px; display:block;">Mode</label>
+                <select id="mode" style="width:100%;">
+                    <option value="append">Append</option>
+                    <option value="overwrite">Overwrite</option>
+                    <option value="insertAt">Insert At</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="process-card">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+            <div class="circular" id="globalCircular">
+                <svg width="110" height="110">
+                    <circle cx="55" cy="55" r="48" stroke-width="10"></circle>
+                    <circle id="globalArc" cx="55" cy="55" r="48" stroke-width="10" stroke-dasharray="302" stroke-dashoffset="302"></circle>
+                </svg>
+                <div class="pct" id="globalPct">0%</div>
+            </div>
+            <div style="margin-top:12px;text-align:center;">
+                <div id="globalStatus" style="font-weight:700; color:var(--text-main)">Idle</div>
+                <div style="display:flex;gap:10px;align-items:center; justify-content:center; margin-top:4px;">
+                    <div id="globalSub" class="small-muted">Belum memulai proses</div>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center; justify-content:center; margin-top:4px;">
+                    <div id="etaDisplay" class="small-muted"></div>
+                    <div id="elapsedDisplay" class="small-muted"></div>
+                </div>
+            </div>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; min-width:300px;">
+            <div class="toolbar">
+                <div class="toolbar-left" style="display:flex; gap:8px;">
+                    <button id="btnClearLog" class="btn secondary" style="padding:6px 12px; font-size:12px;">Clear Log</button>
+                    <button id="btnProcess" class="btn">Parse & Import</button>
+                </div>
+                <div class="toolbar-right" style="display:flex; gap:12px;">
+                    <div id="filesStatus" class="small-muted">0 done • 0 total</div>
+                    <div id="progressSummary" class="small-muted">0% global</div>
+                </div>
+            </div>
+            <div class="logs" id="logArea">Ready. Tambahkan file lalu klik Parse & Import.</div>
+            <div class="meta-row">
+                <div class="small-muted">Tips: gunakan preview sheet untuk memilih sheet yang benar sebelum import.</div>
+                <div class="small-muted" id="fileCountBottom">0 / 0 files</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div>XLSB fallback: server convert</div>
+        <div>By Risk Management</div>
+    </footer>
+</div>
+
+<script>
+const CHUNK_SIZE = 2000;
+const fileInput = document.getElementById('fileInput');
+const uploadCard = document.getElementById('uploadCard');
+const chooseFilesBtn = document.getElementById('chooseFilesBtn');
+const fileListEl = document.getElementById('fileList');
+const filtersContainer = document.getElementById('filtersContainer');
+const btnAddFilter = document.getElementById('btnAddFilter');
+const dropChips = document.getElementById('dropChips');
+const sheetSelect = document.getElementById('sheetSelect');
+const startRowEl = document.getElementById('startRow');
+const startColEl = document.getElementById('startCol');
+const fileCountEl = document.getElementById('fileCount');
+const fileCountBottom = document.getElementById('fileCountBottom');
+const filesStatus = document.getElementById('filesStatus');
+const progressSummary = document.getElementById('progressSummary');
+const globalArc = document.getElementById('globalArc');
+const globalPct = document.getElementById('globalPct');
+const globalStatus = document.getElementById('globalStatus');
+const globalSub = document.getElementById('globalSub');
+const etaDisplay = document.getElementById('etaDisplay');
+const elapsedDisplay = document.getElementById('elapsedDisplay');
+const btnProcess = document.getElementById('btnProcess');
+const logArea = document.getElementById('logArea');
+const btnClearLog = document.getElementById('btnClearLog');
+const includeHeaderCheckbox = document.getElementById('includeHeader');
+const skipHeaderCheckbox = document.getElementById('skipHeaderWhenAppending');
+const toggleIncludeHeader = document.getElementById('toggleIncludeHeader');
+const toggleSkipHeader = document.getElementById('toggleSkipHeader');
+
+let uiPreview = { header: [], sheetNames: [] };
+let fileItems = [];
+let nextId = 1;
+let dropSelected = {};
+let totalRowsAll = 0;
+let processedRowsAll = 0;
+let startTime = null;
+let timerInterval = null;
+
+// --- TOGGLE SWITCH LOGIC ---
+function initToggles() {
+    // Sync initial state
+    updateToggleVisual(toggleIncludeHeader, includeHeaderCheckbox.checked);
+    updateToggleVisual(toggleSkipHeader, skipHeaderCheckbox.checked);
+    
+    // Include header toggle
+    toggleIncludeHeader.addEventListener('click', function() {
+        includeHeaderCheckbox.checked = !includeHeaderCheckbox.checked;
+        updateToggleVisual(toggleIncludeHeader, includeHeaderCheckbox.checked);
+        log('Toggle: Include header = ' + includeHeaderCheckbox.checked);
+    });
+    
+    // Skip header toggle
+    toggleSkipHeader.addEventListener('click', function() {
+        skipHeaderCheckbox.checked = !skipHeaderCheckbox.checked;
+        updateToggleVisual(toggleSkipHeader, skipHeaderCheckbox.checked);
+        log('Toggle: Skip header when appending = ' + skipHeaderCheckbox.checked);
+    });
+}
+
+function updateToggleVisual(toggleEl, isChecked) {
+    if (isChecked) {
+        toggleEl.classList.add('active');
+    } else {
+        toggleEl.classList.remove('active');
+    }
+}
+// ---------------------------
+
+function log(msg){
+    const t = new Date().toLocaleTimeString();
+    const logLine = `[${t}] ${msg}\n`;
+    logArea.textContent += logLine;
+    logArea.scrollTop = logArea.scrollHeight;
+    console.log(logLine.trim()); // Also log to console for debugging
+}
+
+function humanSize(bytes){
+    if (!bytes && bytes !== 0) return '';
+    const units = ['B','KB','MB','GB','TB'];
+    let i=0; let n=bytes;
+    while(n>=1024 && i<units.length-1){ n/=1024; i++; }
+    return n.toFixed(n<10 && i>0?1:0) + ' ' + units[i];
+}
+
+function setGlobalPercent(p, status, sub){
+    p = Math.max(0, Math.min(100, Math.round(p)));
+    const circumference = 2 * Math.PI * 48;
+    const dash = circumference * (1 - p/100);
+    globalArc.style.strokeDashoffset = dash;
+    globalPct.textContent = p + '%';
+    if (status) globalStatus.textContent = status;
+    if (sub) globalSub.textContent = sub;
+}
+
+function formatTimeSec(s){
+    if (!isFinite(s) || s < 0) return '--:--:--';
+    s = Math.round(s);
+    const hh = Math.floor(s/3600); const mm = Math.floor((s%3600)/60); const ss = s%60;
+    return (hh.toString().padStart(2,'0') + ':' + mm.toString().padStart(2,'0') + ':' + ss.toString().padStart(2,'0'));
+}
+
+function updateEtaDisplays(){
+    if (!startTime) { etaDisplay.textContent = ''; elapsedDisplay.textContent = ''; return; }
+    const now = Date.now();
+    const elapsedSec = Math.floor((now - startTime)/1000);
+    elapsedDisplay.textContent = 'Elapsed: ' + formatTimeSec(elapsedSec);
+    if (processedRowsAll > 0 && totalRowsAll > processedRowsAll){
+        const rate = processedRowsAll / Math.max(1, elapsedSec);
+        const remaining = totalRowsAll - processedRowsAll;
+        const etaSec = rate > 0 ? (remaining / rate) : Infinity;
+        etaDisplay.textContent = 'ETA: ' + formatTimeSec(etaSec);
+    } else if (processedRowsAll === 0) {
+        etaDisplay.textContent = 'ETA: --:--:--';
+    } else {
+        etaDisplay.textContent = 'ETA: 00:00:00';
+    }
+}
+
+uploadCard.addEventListener('click', () => fileInput.click());
+chooseFilesBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+uploadCard.addEventListener('dragover', e => { e.preventDefault(); uploadCard.style.borderColor='#cbe3ff'; uploadCard.style.background='#2e2e35'; });
+uploadCard.addEventListener('dragleave', e => { uploadCard.style.borderColor='var(--border-color)'; uploadCard.style.background='var(--bg-card)'; });
+uploadCard.addEventListener('drop', e => {
+    e.preventDefault(); uploadCard.style.borderColor='var(--border-color)'; uploadCard.style.background='var(--bg-card)';
+    if (e.dataTransfer && e.dataTransfer.files) handleNewFiles(Array.from(e.dataTransfer.files));
+});
+fileInput.addEventListener('change', () => {
+    const files = Array.from(fileInput.files || []);
+    if (files.length) handleNewFiles(files);
+    fileInput.value = '';
+});
+
+function handleNewFiles(files){
+    if (!files || files.length === 0) return;
+    const allowed = files.filter(f => /\.(xlsx|xls|csv|xlsb)$/i.test(f.name));
+    if (allowed.length === 0) { alert('Tidak ada file berekstensi yang didukung.'); return; }
+    const canAdd = Math.max(0, 50 - fileItems.length);
+    const toAdd = allowed.slice(0, canAdd);
+    toAdd.forEach(f=>{
+        fileItems.push({ id: nextId++, file: f, name: f.name, size: f.size, status: 'queued', progress: 0, totalRows: 0, sentRows: 0 });
+    });
+    updateFileCount();
+    renderFileList();
+    log('Files added: ' + toAdd.length + ' file(s)');
+    if (!uiPreview.header.length && fileItems.length) previewFirstFile(fileItems[0]);
+}
+
+function updateFileCount(){
+    fileCountEl.textContent = `${fileItems.filter(f=>f.status==='done').length} / ${fileItems.length} files`;
+    fileCountBottom.textContent = `${fileItems.filter(f=>f.status==='done').length} / ${fileItems.length} files`;
+    filesStatus.textContent = `${fileItems.filter(f=>f.status==='done').length} done • ${fileItems.length} total`;
+}
+
+function renderFileList(){
+    fileListEl.innerHTML = '';
+    fileItems.forEach(it=>{
+        const row = document.createElement('div'); 
+        row.className = 'file-row'; 
+        if(it.status === 'error') row.classList.add('failed');
+        row.dataset.id = it.id;
+
+        const info = document.createElement('div'); 
+        info.className = 'file-info';
+        
+        const icon = document.createElement('div'); 
+        icon.className = 'file-icon'; 
+        icon.textContent = 'XLS';
+        
+        const details = document.createElement('div'); 
+        details.className = 'file-details';
+        
+        const name = document.createElement('div'); 
+        name.className = 'file-name'; 
+        name.title = it.name; 
+        name.textContent = it.name;
+        
+        const meta = document.createElement('div'); 
+        meta.className = 'file-meta';
+        
+        const size = document.createElement('span'); 
+        size.textContent = humanSize(it.size);
+        
+        const status = document.createElement('span'); 
+        status.textContent = it.status;
+        if(it.status === 'done') status.style.color = 'var(--color-success)';
+        if(it.status === 'error') status.style.color = 'var(--color-error)';
+        
+        meta.appendChild(size); 
+        meta.appendChild(document.createTextNode('•')); 
+        meta.appendChild(status);
+        
+        details.appendChild(name); 
+        details.appendChild(meta);
+        info.appendChild(icon); 
+        info.appendChild(details);
+
+        const actions = document.createElement('div'); 
+        actions.className = 'file-actions';
+        
+        const pct = document.createElement('span'); 
+        pct.className = 'percentage'; 
+        pct.textContent = (it.progress||0) + '%';
+        if(it.status === 'done') pct.style.color = 'var(--color-success)';
+        
+        const delBtn = document.createElement('button'); 
+        delBtn.className = 'delete-btn'; 
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = ()=>{ removeFile(it.id); };
+        
+        actions.appendChild(pct); 
+        actions.appendChild(delBtn);
+
+        const track = document.createElement('div'); 
+        track.className = 'progress-track';
+        const fill = document.createElement('div'); 
+        fill.className = 'progress-fill'; 
+        fill.style.width = (it.progress||0) + '%';
+        if(it.status === 'done') fill.classList.add('done');
+        if(it.status === 'error') fill.classList.add('error');
+        
+        track.appendChild(fill);
+        row.appendChild(info); 
+        row.appendChild(actions);
+        row.appendChild(track);
+        fileListEl.appendChild(row);
+    });
+    updateGlobalFromFiles();
+    updateFileCount();
+}
+
+function removeFile(id){
+    const idx = fileItems.findIndex(x=>x.id===id);
+    if (idx===-1) return;
+    const removed = fileItems.splice(idx,1)[0];
+    log('File dihapus: ' + removed.name);
+    if (fileItems.length && !uiPreview.header.length) previewFirstFile(fileItems[0]);
+    renderFileList();
+}
+
+async function previewFirstFile(item, sheetNameChoice){
+    try {
+        const buf = await readAsArrayBuffer(item.file);
+        const arr = new Uint8Array(buf);
+        const wb = XLSX.read(arr, { type:'array' });
+        uiPreview.sheetNames = wb.SheetNames.slice();
+        sheetSelect.innerHTML = '';
+        uiPreview.sheetNames.forEach(sn=>{ const o=document.createElement('option'); o.value=sn; o.textContent=sn; sheetSelect.appendChild(o); });
+        const chosen = (sheetNameChoice && uiPreview.sheetNames.indexOf(sheetNameChoice)!==-1) ? sheetNameChoice : uiPreview.sheetNames[0];
+        sheetSelect.value = chosen;
+        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[chosen], { header:1, raw:false });
+        uiPreview.header = aoa[0] || [];
+        populateDropChips(uiPreview.header);
+        const selects = filtersContainer.querySelectorAll('select.col-select');
+        selects.forEach(s=>{
+            s.innerHTML = '';
+            uiPreview.header.forEach((h,i)=>{ const o=document.createElement('option'); o.value=h? h:(i+1); o.textContent=h? h:('Column ' + (i+1)); s.appendChild(o); });
+        });
+        log('Preview loaded: ' + item.name + ' (sheet: ' + chosen + ')');
+    } catch(e){
+        log('Preview gagal (client-side): ' + (e && e.message ? e.message : e));
+    }
+}
+
+sheetSelect.addEventListener('change', async function(){
+    if (!fileItems.length) return;
+    await previewFirstFile(fileItems[0], sheetSelect.value);
+});
+
+function populateDropChips(header){
+    dropChips.innerHTML = '';
+    header.forEach((h,i) => {
+        const chip = document.createElement('div');
+        chip.className='chip';
+        chip.textContent = h || ('Column ' + (i+1));
+        chip.dataset.idx = i;
+        if (dropSelected[i]) chip.classList.add('selected');
+        chip.onclick = () => {
+            const idx = parseInt(chip.dataset.idx,10);
+            if (dropSelected[idx]) { delete dropSelected[idx]; chip.classList.remove('selected'); }
+            else { dropSelected[idx] = true; chip.classList.add('selected'); }
+        };
+        dropChips.appendChild(chip);
+    });
+}
+
+const operatorOptions = [
+    {v:'contains', t:'Contains'},
+    {v:'=', t:'Equals (=)'},
+    {v:'!=', t:'Not equals (!=)'},
+    {v:'startswith', t:'Starts with'},
+    {v:'endswith', t:'Ends with'},
+    {v:'in', t:'In (comma-separated)'},
+    {v:'>', t:'Greater (>)'},
+    {v:'<', t:'Less (<)'},
+    {v:'>=', t:'Greater or equal (>=)'},
+    {v:'<=', t:'Less or equal (<=)'},
+    {v:'is_null', t:'Is null'},
+    {v:'is_not_null', t:'Is not null'},
+    {v:'date_on', t:'Date on (YYYY-MM-DD)'},
+    {v:'date_after', t:'Date after (YYYY-MM-DD)'},
+    {v:'date_before', t:'Date before (YYYY-MM-DD)'},
+    {v:'date_between', t:'Date between (from|to => YYYY-MM-DD|YYYY-MM-DD)'}
+];
+
+btnAddFilter.addEventListener('click', ()=>addFilterRow());
+
+function addFilterRow(prefill){
+    const r = document.createElement('div'); r.className='filter-row';
+    const colSel = document.createElement('select'); colSel.className='col-select';
+    colSel.style.minWidth='160px';
+    (uiPreview.header || []).forEach((h,i)=>{ const o=document.createElement('option'); o.value=h? h:(i+1); o.textContent=h? h:('Column ' + (i+1)); colSel.appendChild(o); });
+    
+    const typed = document.createElement('input'); 
+    typed.placeholder='Or type: Province|Region or 1|2'; 
+    typed.style.flex='1';
+    
+    const op = document.createElement('select'); op.style.width='200px';
+    operatorOptions.forEach(o=>{ const opt=document.createElement('option'); opt.value=o.v; opt.textContent=o.t; op.appendChild(opt); });
+    
+    const val = document.createElement('input'); 
+    val.placeholder='Value (or use date format)'; 
+    val.style.minWidth='120px';
+    
+    const del = document.createElement('button'); 
+    del.className='btn secondary'; 
+    del.textContent='✖'; 
+    del.style.padding = '4px 8px';
+    del.onclick = ()=>r.remove();
+    
+    r.appendChild(colSel); r.appendChild(typed); r.appendChild(op); r.appendChild(val); r.appendChild(del);
+    filtersContainer.appendChild(r);
+}
+
+addFilterRow();
+
+function readAsArrayBuffer(file){
+    return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=e=>resolve(e.target.result); fr.onerror=e=>reject(e); fr.readAsArrayBuffer(file); });
+}
+
+function readAsDataUrlBase64(file){
+    return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=e=>resolve(e.target.result.split(',',2)[1]); fr.onerror=e=>reject(e); fr.readAsDataURL(file); });
+}
+
+function updateGlobalFromFiles(){
+    if (!fileItems.length) { setGlobalPercent(0,'Idle','No files'); progressSummary.textContent='0% global'; etaDisplay.textContent=''; elapsedDisplay.textContent=''; return; }
+    const sum = fileItems.reduce((s,f)=>s + (f.progress||0),0);
+    const avg = Math.round(sum / fileItems.length);
+    setGlobalPercent(avg, 'Processing', `${fileItems.filter(f=>f.status==='done').length} / ${fileItems.length} done`);
+    progressSummary.textContent = `${avg}% global`;
+    filesStatus.textContent = `${fileItems.filter(f=>f.status==='done').length} done • ${fileItems.length} total`;
+    fileCountEl.textContent = `${fileItems.filter(f=>f.status==='done').length} / ${fileItems.length} files`;
+    fileCountBottom.textContent = `${fileItems.filter(f=>f.status==='done').length} / ${fileItems.length} files`;
+    updateEtaDisplays();
+}
+
+function normalizeStrClient(s){ if (s===null||s===undefined) return ''; try { return String(s).toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,''); } catch(e){ return String(s).toLowerCase().trim(); } }
+function parseDateMaybe(v){ if (!v && v!==0) return null; if (v instanceof Date) return v; if (typeof v === 'number') return new Date(v); var s = String(v).trim(); var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if (m) return new Date(parseInt(m[1],10), parseInt(m[2],10)-1, parseInt(m[3],10)); var d = new Date(s); return isNaN(d.getTime()) ? null : d; }
+function makeFilterFnClient(filter, header){
+    const colSpec = filter.column;
+    let colSpecs = [];
+    if (Array.isArray(colSpec)) colSpecs = colSpec.slice();
+    else if (typeof colSpec === 'string' && colSpec.indexOf('|') !== -1) colSpecs = colSpec.split('|').map(s=>s.trim()).filter(Boolean);
+    else colSpecs = [colSpec];
+    const colIdxList = [];
+    for (let c of colSpecs){
+        if (!isNaN(c) && String(c).trim()!==''){ const idx=parseInt(c,10)-1; if (idx>=0 && idx<header.length) colIdxList.push(idx); } else { const found = header.indexOf(String(c)); if (found!==-1) colIdxList.push(found); }
+    }
+    if (colIdxList.length===0) return ()=>false;
+    const op = (filter.op||'contains').toString().toLowerCase();
+    const val = filter.value;
+    function testCell(cell){
+        const cellStr = (cell===null||cell===undefined)?'':String(cell);
+        const valStr = (val===null||val===undefined)?'':String(val);
+        const nCell = normalizeStrClient(cellStr);
+        const nVal = normalizeStrClient(valStr);
+        if (op === 'is_null') return (cell===null||cell===undefined||String(cell).trim()==='');
+        if (op === 'is_not_null') return !(cell===null||cell===undefined||String(cell).trim()==='');
+        if (['>','<','>=','<='].indexOf(op)!==-1){
+            const cnum = parseFloat(cell); const vnum = parseFloat(val);
+            if (!isNaN(cnum) && !isNaN(vnum)) {
+                switch(op){ case '>': return cnum>vnum; case '<': return cnum<vnum; case '>=': return cnum>=vnum; case '<=': return cnum<=vnum; }
+            }
+            const cd = parseDateMaybe(cell); const vd = parseDateMaybe(val);
+            if (cd && vd){
+                switch(op){ case '>': return cd.getTime()>vd.getTime(); case '<': return cd.getTime()<vd.getTime(); case '>=': return cd.getTime()>=vd.getTime(); case '<=': return cd.getTime()<=vd.getTime(); }
+            }
+            switch(op){ case '>': return nCell>nVal; case '<': return nCell<nVal; case '>=': return nCell>=nVal; case '<=': return nCell<=nVal; }
+        }
+        if (op === 'contains') return nCell.indexOf(nVal)!==-1;
+        if (op === 'notcontains') return nCell.indexOf(nVal)===-1;
+        if (op === '=') return cell == val;
+        if (op === '!=') return cell != val;
+        if (op === 'startswith') return nCell.indexOf(nVal)===0;
+        if (op === 'endswith') return nCell.slice(-nVal.length)===nVal;
+        if (op === 'in'){ const arr = (typeof val==='string'? val.split(',').map(x=>normalizeStrClient(x)) : []); return arr.indexOf(nCell)!==-1; }
+        if (op === 'date_on'){ const cd=parseDateMaybe(cell); const vd=parseDateMaybe(val); if(!cd||!vd) return false; return cd.getFullYear()===vd.getFullYear()&&cd.getMonth()===vd.getMonth()&&cd.getDate()===vd.getDate(); }
+        if (op === 'date_after'){ const cd=parseDateMaybe(cell); const vd=parseDateMaybe(val); if(!cd||!vd) return false; return cd.getTime() > vd.getTime(); }
+        if (op === 'date_before'){ const cd=parseDateMaybe(cell); const vd=parseDateMaybe(val); if(!cd||!vd) return false; return cd.getTime() < vd.getTime(); }
+        if (op === 'date_between'){
+            let from=null,to=null;
+            if (typeof val==='string' && val.indexOf('|')!==-1){
+                const parts = val.split('|'); from = parseDateMaybe(parts[0]); to = parseDateMaybe(parts[1]);
+            } else if (typeof val==='object'){ from = parseDateMaybe(val.from); to = parseDateMaybe(val.to); }
+            const cd = parseDateMaybe(cell);
+            if(!cd) return false;
+            if (from && cd < from) return false;
+            if (to && cd > to) return false;
+            return true;
+        }
+        return false;
+    }
+    return function(row){
+        for (let ci of colIdxList){
+            try { if (testCell(row[ci])) return true; } catch(e){ continue; }
+        }
+        return false;
+    };
+}
+
+btnProcess.addEventListener('click', async function(){
+    if (fileItems.length === 0){ alert('Pilih file terlebih dahulu.'); return; }
+    
+    log('=== Starting Import Process ===');
+    log('Files to process: ' + fileItems.length);
+    log('Include header: ' + includeHeaderCheckbox.checked);
+    log('Skip header when appending: ' + skipHeaderCheckbox.checked);
+    
+    const options = {
+        targetSheetName: document.getElementById('targetSheetName').value.trim() || null,
+        startRow: parseInt(startRowEl.value,10) || 1,
+        startCol: parseInt(startColEl.value,10) || 1,
+        mode: document.getElementById('mode').value || 'append',
+        skipHeaderWhenAppending: skipHeaderCheckbox.checked,
+        columnsToDrop: Object.keys(dropSelected).map(k => { const i=parseInt(k,10); return uiPreview.header[i] ? uiPreview.header[i] : (i+1); }),
+        includeHeader: includeHeaderCheckbox.checked
+    };
+    
+    const filterRows = Array.from(filtersContainer.querySelectorAll('.filter-row'));
+    const filtersSpec = [];
+    for (const fr of filterRows){
+        const typed = fr.querySelector('input');
+        const colVal = (typed && typed.value.trim()) ? typed.value.trim() : (fr.querySelector('select.col-select') ? fr.querySelector('select.col-select').value : 1);
+        const op = fr.querySelector('select:nth-of-type(2)') ? fr.querySelector('select:nth-of-type(2)').value : 'contains';
+        const val = fr.querySelector('input[type="text"]') ? fr.querySelector('input[type="text"]').value : '';
+        if ((val === '' && !op.startsWith('date')) && !(op === 'is_null' || op === 'is_not_null')) continue;
+        filtersSpec.push({ column: colVal, op: op, value: val });
+    }
+    
+    log('Filters applied: ' + filtersSpec.length);
+    
+    logArea.textContent = '';
+    setGlobalPercent(0,'Starting','Preparing files...');
+    totalRowsAll = 0;
+    processedRowsAll = 0;
+    startTime = Date.now();
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(updateEtaDisplays, 1000);
+    fileItems.forEach(f => { f.status='queued'; f.progress=0; f.sentRows=0; f.totalRows=0; });
+    renderFileList();
+    
+    for (let idx=0; idx<fileItems.length; idx++){
+        const it = fileItems[idx];
+        it.status = 'parsing';
+        renderFileList();
+        log('[' + (idx+1) + '/' + fileItems.length + '] Membaca file: ' + it.name);
+        let aoa = null;
+        try {
+            const arrBuf = await readAsArrayBuffer(it.file);
+            const arr = new Uint8Array(arrBuf);
+            const wb = XLSX.read(arr, { type:'array' });
+            const chosenSheet = (sheetSelect.value && wb.SheetNames.indexOf(sheetSelect.value)!==-1) ? sheetSelect.value : wb.SheetNames[0];
+            aoa = XLSX.utils.sheet_to_json(wb.Sheets[chosenSheet], { header:1, raw:false });
+            log('Parsed client-side: ' + it.name + ' rows: ' + aoa.length);
+        } catch (err) {
+            log('Parsing failed client-side for ' + it.name + ': ' + (err && err.message ? err.message : err) + '. Mengirim file ke server untuk convert.');
+            try {
+                const base64 = await readAsDataUrlBase64(it.file);
+                const serverAoA = await new Promise((resolve, reject) => {
+                    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).convertAndExtract(base64, it.name, sheetSelect.value || null);
+                });
+                aoa = serverAoA;
+                log('Server-side convert completed for ' + it.name + ' rows: ' + (aoa ? aoa.length : 0));
+            } catch (e2) {
+                log('Gagal convert server-side untuk ' + it.name + ': ' + (e2 && e2.message ? e2.message : e2));
+                it.status = 'error';
+                renderFileList();
+                continue;
+            }
+        }
+        if (!aoa || aoa.length === 0){ log('Tidak ada data di ' + it.name); it.status='empty'; renderFileList(); continue; }
+        if (!uiPreview.header.length) { uiPreview.header = aoa[0].map(h => (h===null||h===undefined)?'':String(h)); populateDropChips(uiPreview.header); }
+        if (!window.headerRefGlobal) window.headerRefGlobal = aoa[0].map(h => (h===null||h===undefined)?'':String(h));
+        else {
+            const thisHeader = aoa[0].map(h => (h===null||h===undefined)?'':String(h));
+            if (JSON.stringify(thisHeader) !== JSON.stringify(window.headerRefGlobal)) {
+                log('Peringatan: header di file ' + it.name + ' berbeda dari header pertama.');
+            }
+        }
+        const headerRef = window.headerRefGlobal;
+        const dropIdxSet = {};
+        (options.columnsToDrop||[]).forEach(function(c){
+            if (!c && c!==0) return;
+            if (!isNaN(c) && String(c).trim()!==''){ const idx = parseInt(c,10)-1; if (idx>=0 && idx<headerRef.length) dropIdxSet[idx]=true; }
+            else { const found = headerRef.indexOf(String(c)); if (found!==-1) dropIdxSet[found]=true; }
+        });
+        const headerFiltered = [];
+        for (let ci=0; ci<headerRef.length; ci++){ if (dropIdxSet[ci]) continue; headerFiltered.push(headerRef[ci]); }
+        headerFiltered.push('Source File');
+        const expectedCols = headerFiltered.length;
+        if (options.includeHeader && idx===0){
+            try {
+                const hdrOptions = Object.assign({}, options); hdrOptions.expectedCols = expectedCols;
+                await new Promise((resolve,reject)=>{
+                    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).writeRowsChunk([headerFiltered], hdrOptions);
+                });
+                log('Header dikirim server-side: ' + JSON.stringify(headerFiltered));
+            } catch(herr){ log('Gagal kirim header: ' + (herr && herr.message ? herr.message : herr)); }
+        }
+        const filterFns = filtersSpec.map(fs => makeFilterFnClient(fs, headerRef));
+        it.totalRows = Math.max(0, aoa.length-1);
+        totalRowsAll += it.totalRows;
+        it.sentRows = 0;
+        it.status = 'processing';
+        renderFileList();
+        const buffer = [];
+        for (let r=1; r<aoa.length; r++){
+            const srcRow = aoa[r] || [];
+            const outRow = [];
+            for (let ci=0; ci<headerRef.length; ci++){
+                if (dropIdxSet[ci]) continue;
+                const v = (ci < srcRow.length) ? srcRow[ci] : '';
+                outRow.push(v === undefined ? '' : v);
+            }
+            outRow.push(it.name);
+            let pass=true;
+            for (let fi=0; fi<filterFns.length; fi++){
+                try { if (!filterFns[fi](srcRow)) { pass=false; break; } } catch(e){ pass=false; break; }
+            }
+            if (!pass) continue;
+            while (outRow.length < expectedCols) outRow.push('');
+            if (outRow.length > expectedCols) outRow.splice(expectedCols);
+            buffer.push(outRow);
+            if (buffer.length >= CHUNK_SIZE){
+                const chunk = buffer.splice(0, CHUNK_SIZE);
+                try {
+                    await new Promise((resolve,reject)=>{
+                        const chunkOptions = Object.assign({}, options); chunkOptions.expectedCols = expectedCols;
+                        google.script.run.withSuccessHandler(function(res){ if (res && res.ok) resolve(res); else reject(res && res.message ? res.message : 'server error'); }).withFailureHandler(function(err){ reject(err && err.message ? err.message : JSON.stringify(err)); }).writeRowsChunk(chunk, chunkOptions);
+                    });
+                    it.sentRows += CHUNK_SIZE;
+                    processedRowsAll += CHUNK_SIZE;
+                    it.progress = Math.min(100, Math.round( (it.sentRows / Math.max(1, it.totalRows)) * 100 ));
+                    updateGlobalFromFiles();
+                    renderFileList();
+                    log('Chunk dikirim untuk ' + it.name + ' (sent '+ it.sentRows +')');
+                } catch(e){
+                    log('Gagal kirim chunk untuk ' + it.name + ': ' + e);
+                    it.status = 'error';
+                    renderFileList();
+                    break;
+                }
+            }
+        }
+        if (buffer.length > 0 && it.status === 'processing'){
+            const rem = buffer.splice(0, buffer.length);
+            try {
+                await new Promise((resolve,reject)=>{
+                    const remOptions = Object.assign({}, options); remOptions.expectedCols = expectedCols;
+                    google.script.run.withSuccessHandler(function(res){ if (res && res.ok) resolve(res); else reject(res && res.message ? res.message : 'server error'); }).withFailureHandler(function(err){ reject(err && err.message ? err.message : JSON.stringify(err)); }).writeRowsChunk(rem, remOptions);
+                });
+                it.sentRows += rem.length;
+                processedRowsAll += rem.length;
+                it.progress = Math.min(100, Math.round( (it.sentRows / Math.max(1, it.totalRows)) * 100 ));
+                renderFileList();
+                updateGlobalFromFiles();
+                log('Sisa chunk dikirim untuk ' + it.name + ' (sent ' + it.sentRows + ')');
+            } catch(e){
+                log('Gagal kirim sisa buffer untuk ' + it.name + ': ' + e);
+                it.status = 'error';
+                renderFileList();
+                continue;
+            }
+        }
+        if (it.status !== 'error'){
+            it.status = 'done';
+            it.progress = 100;
+            renderFileList();
+            log('✓ Selesai file: ' + it.name + ' (rows sent: ' + it.sentRows + ')');
+            updateGlobalFromFiles();
+        }
+    }
+    clearInterval(timerInterval);
+    timerInterval = null;
+    setGlobalPercent(100,'Done','All files processed');
+    updateEtaDisplays();
+    log('=== Import Complete ===');
+    log('Semua file diproses. Periksa sheet target di spreadsheet.');
+    alert('Import selesai (chunked). Periksa sheet target.');
+});
+
+btnClearLog.addEventListener('click', ()=>{ 
+    logArea.textContent = ''; 
+    log('Log cleared');
+});
+
+// Initialize toggles on load
+initToggles();
+
+// initial render
+renderFileList();
+log('UI loaded. Ready to accept files.');
+</script>
+</body>
+</html>
